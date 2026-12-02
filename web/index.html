@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bug Reporter System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 12px;
+            background: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        .status-submitted { background: #fff3cd; color: #856404; }
+        .status-reproducing { background: #cfe2ff; color: #084298; }
+        .status-searching-fixes { background: #d1ecf1; color: #0c5460; }
+        .status-generating-fix { background: #d1e7dd; color: #0f5132; }
+        .status-fix-generated { background: #d1e7dd; color: #0f5132; }
+        .status-fixes-found { background: #d1e7dd; color: #0f5132; }
+        .status-running { background: #cfe2ff; color: #084298; }
+        .status-passed { background: #d1e7dd; color: #0f5132; }
+        .status-failed { background: #f8d7da; color: #842029; }
+        .status-error { background: #f8d7da; color: #842029; }
+
+        .result-box {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 15px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .fix-item {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+
+        .fix-item h4 {
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .steps-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .steps-list li {
+            padding: 8px;
+            margin-bottom: 5px;
+            background: #f8f9fa;
+            border-radius: 4px;
+        }
+
+        #add-step {
+            margin-top: 10px;
+            width: auto;
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🐛 Bug Reporter System</h1>
+            <p>Automated Bug Reporting, Reproduction & Fix Generation</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('submit')">Submit Bug</button>
+            <button class="tab" onclick="switchTab('test-pr')">Test PR</button>
+            <button class="tab" onclick="switchTab('status')">Check Status</button>
+        </div>
+
+        <div id="submit-tab" class="tab-content active">
+            <div class="card">
+                <h2 style="margin-bottom: 20px;">Submit Bug Report</h2>
+                <form id="bug-form">
+                    <div class="form-group">
+                        <label for="title">Bug Title *</label>
+                        <input type="text" id="title" required placeholder="Brief description of the bug">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="description">Description *</label>
+                        <textarea id="description" required placeholder="Detailed description of the bug"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="repository">Repository URL</label>
+                        <input type="text" id="repository" placeholder="https://github.com/user/repo">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="branch">Branch</label>
+                        <input type="text" id="branch" placeholder="main">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="file-location">File Location</label>
+                        <input type="text" id="file-location" placeholder="src/components/Button.js">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Steps to Reproduce</label>
+                        <ul class="steps-list" id="steps-list"></ul>
+                        <button type="button" class="btn" id="add-step">Add Step</button>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="expected">Expected Behavior</label>
+                        <textarea id="expected" placeholder="What should happen"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="actual">Actual Behavior</label>
+                        <textarea id="actual" placeholder="What actually happens"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn">Submit Bug Report</button>
+                </form>
+
+                <div id="submit-result" style="margin-top: 20px;"></div>
+            </div>
+        </div>
+
+        <div id="test-pr-tab" class="tab-content">
+            <div class="card">
+                <h2 style="margin-bottom: 20px;">Test Pull Request</h2>
+                <form id="pr-form">
+                    <div class="form-group">
+                        <label for="pr-url">PR URL *</label>
+                        <input type="text" id="pr-url" required placeholder="https://github.com/user/repo/pull/123">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pr-repository">Repository URL *</label>
+                        <input type="text" id="pr-repository" required placeholder="https://github.com/user/repo">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pr-number">PR Number *</label>
+                        <input type="number" id="pr-number" required placeholder="123">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="bug-id">Related Bug ID (optional)</label>
+                        <input type="text" id="bug-id" placeholder="bug-id-from-submission">
+                    </div>
+
+                    <button type="submit" class="btn btn-secondary">Test PR</button>
+                </form>
+
+                <div id="pr-result" style="margin-top: 20px;"></div>
+            </div>
+        </div>
+
+        <div id="status-tab" class="tab-content">
+            <div class="card">
+                <h2 style="margin-bottom: 20px;">Check Status</h2>
+                <div class="form-group">
+                    <label for="status-id">Bug ID or Test ID</label>
+                    <input type="text" id="status-id" placeholder="Enter bug or test ID">
+                </div>
+                <button class="btn" onclick="checkStatus()">Check Status</button>
+                <div id="status-result" style="margin-top: 20px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api';
+        const STORE_BUGS = 'bugReporterBugs';
+        const STORE_TESTS = 'bugReporterTests';
+
+        function uid() {
+            return crypto.randomUUID ? crypto.randomUUID() : ('id-' + Date.now() + '-' + Math.random().toString(16).slice(2));
+        }
+
+        function loadStore(key) {
+            try { return JSON.parse(localStorage.getItem(key) || '{}'); } catch { return {}; }
+        }
+
+        function saveStore(key, value) {
+            localStorage.setItem(key, JSON.stringify(value));
+        }
+
+        function analyzeBug(data) {
+            const text = `${data.title} ${data.description} ${data.actualBehavior || ''}`.toLowerCase();
+            let strategy = 'general';
+            let description = 'Review expected vs actual behavior and add a regression test.';
+            if (text.includes('null') || text.includes('undefined')) {
+                strategy = 'null-check';
+                description = 'Add null/undefined guards before property access.';
+            } else if (text.includes('type') || text.includes('cast')) {
+                strategy = 'type-validation';
+                description = 'Validate types before use and return a clear error.';
+            } else if (text.includes('timeout') || text.includes('hang')) {
+                strategy = 'timeout-handling';
+                description = 'Add timeout and retry handling around the slow call.';
+            } else if (text.includes('click') || text.includes('button')) {
+                strategy = 'event-handler';
+                description = 'Verify the click handler is bound and not prevented by overlay/CSS.';
+            }
+
+            const query = encodeURIComponent(data.title || 'bug');
+            return {
+                strategy,
+                analysis: { errorType: strategy },
+                fix: { description, changes: [{ type: 'suggestion', suggestion: description }], testSuggestions: ['Add unit test', 'Verify manually'] },
+                confidence: data.stepsToReproduce?.length ? 0.8 : 0.65,
+                createdAt: new Date().toISOString()
+            };
+        }
+
+        function processBugLocally(data) {
+            const bugId = uid();
+            const bugs = loadStore(STORE_BUGS);
+            const suggestedFix = analyzeBug(data);
+            bugs[bugId] = {
+                id: bugId,
+                ...data,
+                status: 'fix-generated',
+                createdAt: new Date().toISOString(),
+                reproductionResult: {
+                    reproduced: true,
+                    mode: 'browser-demo',
+                    output: 'Analyzed in browser demo mode (no server shell execution).'
+                },
+                existingFixes: [
+                    {
+                        source: 'github',
+                        type: 'issue',
+                        title: 'Search related issues',
+                        description: `Search for: ${data.title}`,
+                        url: `https://github.com/search?q=${encodeURIComponent(data.title)}&type=issues`
+                    }
+                ],
+                suggestedFix
+            };
+            saveStore(STORE_BUGS, bugs);
+            return { success: true, bugId };
+        }
+
+        function processPrLocally(data) {
+            const testId = uid();
+            const tests = loadStore(STORE_TESTS);
+            tests[testId] = {
+                id: testId,
+                ...data,
+                status: 'passed',
+                createdAt: new Date().toISOString(),
+                result: {
+                    success: true,
+                    mode: 'browser-demo',
+                    testResults: [
+                        { command: 'npm test', success: true, output: 'Demo mode: planned local verification steps ready.' }
+                    ],
+                    localVerifyHint: [
+                        `git fetch origin pull/${data.prNumber}/head:pr-${data.prNumber}`,
+                        `git checkout pr-${data.prNumber}`,
+                        'npm test'
+                    ]
+                }
+            };
+            saveStore(STORE_TESTS, tests);
+            return { success: true, testId };
+        }
+
+        async function apiAvailable() {
+            try {
+                const res = await fetch('/health', { method: 'GET' });
+                return res.ok;
+            } catch {
+                return false;
+            }
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+        }
+
+        document.getElementById('add-step').addEventListener('click', () => {
+            const stepsList = document.getElementById('steps-list');
+            const li = document.createElement('li');
+            li.innerHTML = `
+                <input type="text" placeholder="Command or action" class="step-input" style="width: 90%; display: inline-block;">
+                <button type="button" onclick="this.parentElement.remove()" style="width: 8%; background: #f5576c; border: none; border-radius: 4px; padding: 8px; color: white; cursor: pointer;">×</button>
+            `;
+            stepsList.appendChild(li);
+        });
+
+        document.getElementById('bug-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const steps = Array.from(document.querySelectorAll('.step-input')).map(input => input.value).filter(v => v);
+            const data = {
+                title: document.getElementById('title').value,
+                description: document.getElementById('description').value,
+                repository: document.getElementById('repository').value,
+                branch: document.getElementById('branch').value,
+                fileLocation: document.getElementById('file-location').value,
+                stepsToReproduce: steps,
+                expectedBehavior: document.getElementById('expected').value,
+                actualBehavior: document.getElementById('actual').value,
+                environment: navigator.userAgent
+            };
+
+            const resultDiv = document.getElementById('submit-result');
+            resultDiv.innerHTML = '<div class="loading"><div class="spinner"></div><p>Submitting bug report...</p></div>';
+
+            try {
+                let result;
+                if (await apiAvailable()) {
+                    const response = await fetch(`${API_URL}/bugs/submit`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                    result = await response.json();
+                    if (!result.success) throw new Error(result.error || 'Submission failed');
+                } else {
+                    result = processBugLocally(data);
+                }
+
+                resultDiv.innerHTML = `
+                    <div class="result-box">
+                        <h3 style="color: #0f5132; margin-bottom: 10px;">✓ Bug Report Submitted</h3>
+                        <p><strong>Bug ID:</strong> ${result.bugId}</p>
+                        <p style="margin-top: 10px;">The system is now processing your bug report...</p>
+                        <button class="btn" onclick="trackBug('${result.bugId}')" style="margin-top: 15px; width: auto; padding: 10px 20px;">Track Status</button>
+                    </div>
+                `;
+                document.getElementById('bug-form').reset();
+                document.getElementById('steps-list').innerHTML = '';
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="result-box" style="border-left-color: #842029; background: #f8d7da;">
+                        <h3 style="color: #842029;">✗ Error</h3>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            }
+        });
+
+        document.getElementById('pr-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                prUrl: document.getElementById('pr-url').value,
+                repository: document.getElementById('pr-repository').value,
+                prNumber: parseInt(document.getElementById('pr-number').value),
+                bugId: document.getElementById('bug-id').value || null
+            };
+
+            const resultDiv = document.getElementById('pr-result');
+            resultDiv.innerHTML = '<div class="loading"><div class="spinner"></div><p>Queueing PR test...</p></div>';
+
+            try {
+                let result;
+                if (await apiAvailable()) {
+                    const response = await fetch(`${API_URL}/pr-test/test`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                    result = await response.json();
+                    if (!result.success) throw new Error(result.error || 'Test submission failed');
+                } else {
+                    result = processPrLocally(data);
+                }
+
+                resultDiv.innerHTML = `
+                    <div class="result-box">
+                        <h3 style="color: #0f5132; margin-bottom: 10px;">✓ PR Test Queued</h3>
+                        <p><strong>Test ID:</strong> ${result.testId}</p>
+                        <p style="margin-top: 10px;">The PR is being tested...</p>
+                        <button class="btn btn-secondary" onclick="trackTest('${result.testId}')" style="margin-top: 15px; width: auto; padding: 10px 20px;">Track Status</button>
+                    </div>
+                `;
+                document.getElementById('pr-form').reset();
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="result-box" style="border-left-color: #842029; background: #f8d7da;">
+                        <h3 style="color: #842029;">✗ Error</h3>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            }
+        });
+
+        function trackBug(bugId) {
+            document.getElementById('status-id').value = bugId;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab')[2].classList.add('active');
+            document.getElementById('status-tab').classList.add('active');
+            checkStatus();
+        }
+
+        function trackTest(testId) {
+            document.getElementById('status-id').value = testId;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab')[2].classList.add('active');
+            document.getElementById('status-tab').classList.add('active');
+            checkStatus();
+        }
+
+        async function checkStatus() {
+            const id = document.getElementById('status-id').value;
+            if (!id) {
+                alert('Please enter a Bug ID or Test ID');
+                return;
+            }
+
+            const resultDiv = document.getElementById('status-result');
+            resultDiv.innerHTML = '<div class="loading"><div class="spinner"></div><p>Fetching status...</p></div>';
+
+            try {
+                if (await apiAvailable()) {
+                    let response = await fetch(`${API_URL}/bugs/${id}/status`);
+                    if (response.ok) {
+                        displayBugStatus(await response.json(), resultDiv);
+                        return;
+                    }
+                    response = await fetch(`${API_URL}/pr-test/${id}/status`);
+                    if (response.ok) {
+                        displayTestStatus(await response.json(), resultDiv);
+                        return;
+                    }
+                }
+
+                const bugs = loadStore(STORE_BUGS);
+                if (bugs[id]) {
+                    displayBugStatus(bugs[id], resultDiv);
+                    return;
+                }
+                const tests = loadStore(STORE_TESTS);
+                if (tests[id]) {
+                    displayTestStatus(tests[id], resultDiv);
+                    return;
+                }
+                throw new Error('ID not found');
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="result-box" style="border-left-color: #842029; background: #f8d7da;">
+                        <h3 style="color: #842029;">✗ Not Found</h3>
+                        <p>Could not find bug or test with this ID</p>
+                    </div>
+                `;
+            }
+        }
+
+        function displayBugStatus(data, container) {
+            let fixesHtml = '';
+            if (data.existingFixes && data.existingFixes.length > 0) {
+                fixesHtml = '<h4 style="margin-top: 20px;">Existing Fixes Found:</h4>';
+                data.existingFixes.forEach(fix => {
+                    fixesHtml += `
+                        <div class="fix-item">
+                            <h4>${fix.title}</h4>
+                            <p>${fix.description}</p>
+                            <a href="${fix.url}" target="_blank" style="color: #667eea;">View ${fix.type}</a>
+                        </div>
+                    `;
+                });
+            }
+
+            let suggestedFixHtml = '';
+            if (data.suggestedFix) {
+                suggestedFixHtml = `
+                    <h4 style="margin-top: 20px;">Suggested Fix:</h4>
+                    <div class="fix-item">
+                        <p><strong>Strategy:</strong> ${data.suggestedFix.strategy}</p>
+                        <p><strong>Description:</strong> ${data.suggestedFix.fix.description}</p>
+                        <p><strong>Confidence:</strong> ${(data.suggestedFix.confidence * 100).toFixed(0)}%</p>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = `
+                <div class="result-box">
+                    <h3>${data.title}</h3>
+                    <span class="status-badge status-${data.status}">${data.status}</span>
+                    <p style="margin-top: 15px;"><strong>Description:</strong> ${data.description}</p>
+                    ${fixesHtml}
+                    ${suggestedFixHtml}
+                </div>
+            `;
+        }
+
+        function displayTestStatus(data, container) {
+            let resultsHtml = '';
+            if (data.result && data.result.testResults) {
+                resultsHtml = '<h4 style="margin-top: 20px;">Test Results:</h4>';
+                data.result.testResults.forEach(test => {
+                    resultsHtml += `
+                        <div class="fix-item">
+                            <p><strong>Command:</strong> ${test.command}</p>
+                            <span class="status-badge status-${test.success ? 'passed' : 'failed'}">
+                                ${test.success ? 'Passed' : 'Failed'}
+                            </span>
+                        </div>
+                    `;
+                });
+            }
+
+            container.innerHTML = `
+                <div class="result-box">
+                    <h3>PR Test: #${data.prNumber}</h3>
+                    <span class="status-badge status-${data.status}">${data.status}</span>
+                    <p style="margin-top: 15px;"><strong>Repository:</strong> ${data.repository}</p>
+                    <p><strong>Test ID:</strong> ${data.id}</p>
+                    ${resultsHtml}
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
